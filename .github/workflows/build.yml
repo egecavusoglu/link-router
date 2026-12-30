@@ -1,0 +1,70 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Test
+        run: |
+          xcodebuild -version
+          xcodebuild -project LinkRouter.xcodeproj -scheme LinkRouter \
+            -destination "platform=macOS,arch=$(uname -m)" -quiet test
+
+      # Universal, so one download works on Apple silicon and Intel.
+      - name: Build
+        run: |
+          VERSION=()
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then VERSION=("MARKETING_VERSION=${GITHUB_REF_NAME#v}"); fi
+          xcodebuild -project LinkRouter.xcodeproj -scheme LinkRouter -configuration Release \
+            -destination "generic/platform=macOS" -quiet \
+            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" "${VERSION[@]+"${VERSION[@]}"}" build
+
+      - name: Package
+        run: |
+          APP=".xcode-build/Release/Link Router.app"
+          codesign --verify --deep --strict "$APP"
+          lipo "$APP/Contents/MacOS/LinkRouter" -verify_arch arm64 x86_64
+          test -f "$APP/Contents/Resources/AppIcon.icns"
+          plutil -p "$APP/Contents/Info.plist"
+          ditto -c -k --keepParent "$APP" Link-Router.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Link-Router
+          path: Link-Router.zip
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Link-Router
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" Link-Router.zip --title "Link Router $GITHUB_REF_NAME" --generate-notes
