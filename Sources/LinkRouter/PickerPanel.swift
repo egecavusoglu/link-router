@@ -87,15 +87,13 @@ final class PickerPanel: NSPanel {
 
     override var canBecomeKey: Bool { true }
 
-    func showAtCursor() {
+    /// Centers on the screen with the pointer, which is where the link was clicked.
+    func showCentered() {
         let mouse = NSEvent.mouseLocation
-        let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
-        var origin = NSPoint(x: mouse.x - 24, y: mouse.y - frame.height + 24)
+        let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
         if let area = screen?.visibleFrame {
-            origin.x = max(area.minX + 8, min(origin.x, area.maxX - frame.width - 8))
-            origin.y = max(area.minY + 8, min(origin.y, area.maxY - frame.height - 8))
+            setFrameOrigin(NSPoint(x: area.midX - frame.width / 2, y: area.midY - frame.height / 2))
         }
-        setFrameOrigin(origin)
         makeKeyAndOrderFront(nil)
     }
 

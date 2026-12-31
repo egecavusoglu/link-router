@@ -141,7 +141,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let (choice, remember) = await withCheckedContinuation { (done: CheckedContinuation<(PickerChoice?, Bool), Never>) in
             let panel = PickerPanel(model: model) { done.resume(returning: ($0, $1)) }
             picker = panel
-            panel.showAtCursor()
+            panel.showCentered()
         }
         picker = nil
         guard let choice else { return }
