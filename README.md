@@ -60,7 +60,7 @@ Rules are stored in `~/Library/Application Support/LinkRouter/config.json`.
 
 ## Development
 
-`./build.sh` tests, builds and installs the app to `~/Applications`. It needs Xcode 16 or later installed, but not open. You can also open `LinkRouter.xcodeproj`.
+`./build.sh` tests, builds and installs the app to `~/Applications`. It needs Xcode 26 or later installed, but not open. You can also open `LinkRouter.xcodeproj`.
 
 Every push to `main` tests and builds the app on GitHub. Only commits marked as releases publish a download. To release:
 
@@ -69,7 +69,7 @@ Every push to `main` tests and builds the app on GitHub. Only commits marked as 
 
 GitHub then creates the version tag and the release. If that version is already out, the build fails instead of replacing it.
 
-The app icon's source is `docs/icon.svg`.
+The app icon is `Resources/AppIcon.icon`, which opens in Apple's Icon Composer. `docs/icon.svg` is the version shown above.
 
 ## Uninstall
 
