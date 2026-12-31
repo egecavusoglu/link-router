@@ -63,13 +63,11 @@ final class PickerPanel: NSPanel {
     init(model: PickerModel, completion: @escaping (PickerChoice?, Bool) -> Void) {
         self.model = model
         self.finish = completion
-        super.init(contentRect: .zero, styleMask: [.nonactivatingPanel, .fullSizeContentView, .titled],
+        super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
                    backing: .buffered, defer: false)
-        titleVisibility = .hidden
-        titlebarAppearsTransparent = true
-        for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
-            standardWindowButton(button)?.isHidden = true
-        }
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = true
         level = .floating
         isMovableByWindowBackground = true
         isReleasedWhenClosed = false
@@ -81,8 +79,49 @@ final class PickerPanel: NSPanel {
         }, cancel: { [weak self] in
             self?.complete(nil, remember: false)
         }))
-        contentView = host
-        setContentSize(host.fittingSize)
+        let size = host.fittingSize
+        contentView = Self.surface(around: host)
+        setContentSize(size)
+    }
+
+    private static let cornerRadius: CGFloat = 24
+
+    /// Liquid Glass where macOS has it, otherwise the standard frosted blur.
+    private static func surface(around content: NSView) -> NSView {
+        if #available(macOS 26.0, *) {
+            let glass = NSGlassEffectView()
+            glass.cornerRadius = cornerRadius
+            glass.contentView = content
+            // Clear glass lets the desktop show through; the tint keeps text readable over anything.
+            glass.style = .clear
+            glass.tintColor = NSColor(name: nil) { appearance in
+                let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+                return NSColor(white: isDark ? 0.12 : 0.96, alpha: 0.65)
+            }
+            return glass
+        }
+        let blur = NSVisualEffectView()
+        blur.material = .popover
+        blur.blendingMode = .behindWindow
+        blur.state = .active // Stay frosted when another app has focus.
+        blur.maskImage = roundedMask(radius: cornerRadius)
+        content.frame = blur.bounds
+        content.autoresizingMask = [.width, .height]
+        blur.addSubview(content)
+        return blur
+    }
+
+    /// A stretchable mask, which also gives the window shadow its rounded shape.
+    private static func roundedMask(radius: CGFloat) -> NSImage {
+        let side = radius * 2 + 1
+        let mask = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+            NSColor.black.setFill()
+            NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
+            return true
+        }
+        mask.capInsets = NSEdgeInsets(top: radius, left: radius, bottom: radius, right: radius)
+        mask.resizingMode = .stretch
+        return mask
     }
 
     override var canBecomeKey: Bool { true }
@@ -140,27 +179,11 @@ private struct PickerView: View {
     let choose: (Int) -> Void
     let cancel: () -> Void
 
-    private let rowHeight: CGFloat = 44
+    private let rowHeight: CGFloat = 52
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack {
-                    Text(model.url.host ?? model.url.lastPathComponent).font(.headline)
-                    Spacer()
-                    Button(action: cancel) { Image(systemName: "xmark.circle.fill") }
-                        .buttonStyle(.plain).foregroundStyle(.secondary)
-                        .help("Cancel (Esc)").accessibilityLabel("Cancel")
-                }
-                Text(model.url.absoluteString)
-                    .font(.caption).foregroundStyle(.secondary)
-                    .lineLimit(1).truncationMode(.middle)
-                if let note = model.note {
-                    Text(note).font(.caption).foregroundStyle(.orange)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding(.horizontal, 8)
+        VStack(alignment: .leading, spacing: 10) {
+            header.padding(.horizontal, 10).padding(.top, 4)
 
             ScrollViewReader { proxy in
                 ScrollView {
@@ -177,40 +200,72 @@ private struct PickerView: View {
             Text(model.waiting == 0
                  ? "Hold ⌘ while choosing to always do this for the site"
                  : "\(model.waiting) more \(model.waiting == 1 ? "link" : "links") waiting after this one")
-                .font(.caption2).foregroundStyle(.secondary)
-                .padding(.horizontal, 8)
+                .font(.caption).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, 4)
         }
-        .padding(10)
-        .frame(width: 400)
-        .ignoresSafeArea()
+        .padding(12)
+        .frame(width: 420)
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                Text(model.url.host ?? model.url.lastPathComponent)
+                    .font(.title3.weight(.semibold)).lineLimit(1)
+                Spacer()
+                Button(action: cancel) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 10, weight: .bold))
+                        .frame(width: 22, height: 22)
+                        .background(Circle().fill(Color.primary.opacity(0.1)))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain).foregroundStyle(.secondary)
+                .help("Cancel (Esc)").accessibilityLabel("Cancel")
+            }
+            Text(model.url.absoluteString)
+                .font(.callout).foregroundStyle(.secondary)
+                .lineLimit(1).truncationMode(.middle)
+            if let note = model.note {
+                Label(note, systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption).foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 2)
+            }
+        }
     }
 
     private func row(_ index: Int) -> some View {
         let choice = model.choices[index]
         let selected = index == model.selection
+        let quiet = selected ? Color.white.opacity(0.85) : Color.secondary
         return Button { choose(index) } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 if let path = BrowserBridge.appURL(choice.browser)?.path {
                     Image(nsImage: NSWorkspace.shared.icon(forFile: path))
-                        .resizable().frame(width: 24, height: 24)
+                        .resizable().frame(width: 30, height: 30)
                 }
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(choice.title).lineLimit(1)
+                    Text(choice.title).font(.body.weight(.medium)).lineLimit(1)
                     if let detail = choice.detail {
-                        Text(detail).font(.caption).lineLimit(1)
-                            .foregroundStyle(selected ? Color.white.opacity(0.85) : Color.secondary)
+                        Text(detail).font(.caption).foregroundStyle(quiet).lineLimit(1)
                     }
                 }
                 Spacer(minLength: 0)
                 if index < 9 {
-                    Text("\(index + 1)").font(.caption.monospacedDigit())
-                        .foregroundStyle(selected ? Color.white.opacity(0.85) : Color.secondary)
+                    Text("\(index + 1)")
+                        .font(.caption.weight(.medium).monospacedDigit()).foregroundStyle(quiet)
+                        .frame(width: 20, height: 20)
+                        .background(RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(selected ? Color.white.opacity(0.2) : Color.primary.opacity(0.08)))
                 }
             }
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 10)
             .frame(height: rowHeight)
             .foregroundStyle(selected ? Color.white : Color.primary)
-            .background(RoundedRectangle(cornerRadius: 6).fill(selected ? Color.accentColor : Color.clear))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(selected ? Color.accentColor : Color.clear))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
