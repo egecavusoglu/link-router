@@ -60,10 +60,12 @@ Rules are stored in `~/Library/Application Support/LinkRouter/config.json`.
 
 `./build.sh` tests, builds and installs the app to `~/Applications`. It needs Xcode 16 or later installed, but not open. You can also open `LinkRouter.xcodeproj`.
 
-Every push to `main` tests and builds the app on GitHub. To publish a download on the Releases page, push a version tag:
+Every push to `main` tests and builds the app on GitHub. Only commits marked as releases publish a download. To release:
 
-    git tag v0.1.0
-    git push origin v0.1.0
+1. Raise `MARKETING_VERSION` in `LinkRouter.xcodeproj`.
+2. Put `[release]` in the message of the last commit you push, for example `Center the picker [release]`.
+
+GitHub then creates the version tag and the release. If that version is already out, the build fails instead of replacing it.
 
 The app icon's source is `docs/icon.svg`.
 
