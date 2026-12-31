@@ -33,6 +33,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "arrow.triangle.branch", accessibilityDescription: "Link Router")
         let menu = NSMenu()
+        menu.addItem(withTitle: "About Link Router", action: #selector(showAbout), keyEquivalent: "").target = self
+        menu.addItem(.separator())
         menu.addItem(withTitle: "Rules and Settings…", action: #selector(showSettings), keyEquivalent: ",").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Link Router", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -183,6 +185,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     // MARK: - Windows and menus
+
+    /// The standard panel adds the icon, name, version and copyright from Info.plist.
+    @objc private func showAbout() {
+        let centered = NSMutableParagraphStyle()
+        centered.alignment = .center
+        centered.paragraphSpacing = 4
+        let base: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
+            .foregroundColor: NSColor.labelColor,
+            .paragraphStyle: centered,
+        ]
+        let credits = NSMutableAttributedString(string: "Opens links in the browser window you choose.\nDeveloped by ", attributes: base)
+        func append(_ text: String, link: String? = nil) {
+            var attributes = base
+            if let link { attributes[.link] = URL(string: link) }
+            credits.append(NSAttributedString(string: text, attributes: attributes))
+        }
+        let repo = "https://github.com/egecavusoglu/link-router"
+        append("Ege Cavusoglu", link: "https://github.com/egecavusoglu")
+        append("\n")
+        append("Source code", link: repo)
+        append("  ·  ")
+        append("Releases", link: repo + "/releases")
+        append("  ·  ")
+        append("Report a problem", link: repo + "/issues")
+
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
+    }
 
     @objc private func showSettings() {
         if settingsWindow == nil {

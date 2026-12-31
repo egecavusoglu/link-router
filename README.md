@@ -33,6 +33,8 @@ When no rule applies, a picker lists your open windows. It stays open until you 
 | Hold ⌥ while clicking a link | Get the picker even if a rule applies |
 | Esc or the × button | Cancel and discard the link |
 
+The version and links to report a problem are under `About Link Router` in the menu bar menu.
+
 ### Rules
 
 A rule matches the link's address, the app you clicked it in, or both. It can send the link to:
