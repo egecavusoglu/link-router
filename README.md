@@ -60,7 +60,7 @@ Rules are stored in `~/Library/Application Support/LinkRouter/config.json`.
 
 `./build.sh` tests, builds and installs the app to `~/Applications`. It needs Xcode 16 or later installed, but not open. You can also open `LinkRouter.xcodeproj`.
 
-Every push to `main` builds the app, and you can download it from the run's page under [Actions](https://github.com/egecavusoglu/link-router/actions). To publish a release, push a version tag:
+Every push to `main` tests and builds the app on GitHub. To publish a download on the Releases page, push a version tag:
 
     git tag v0.1.0
     git push origin v0.1.0
