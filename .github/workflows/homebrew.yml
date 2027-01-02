@@ -1,0 +1,34 @@
+# Installs the app the way the README describes, whenever the formula changes.
+name: Homebrew
+
+on:
+  push:
+    branches: [main]
+    paths: ["Formula/**", ".github/workflows/homebrew.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Install
+        run: |
+          brew --version
+          brew tap egecavusoglu/link-router https://github.com/egecavusoglu/link-router
+          brew install egecavusoglu/link-router/link-router
+          brew test egecavusoglu/link-router/link-router
+
+      - name: Open
+        run: |
+          ditto "$(brew --prefix)/opt/link-router/Link Router.app" "/Applications/Link Router.app"
+          if xattr -r "/Applications/Link Router.app" | grep quarantine; then
+            echo "::error::macOS would warn about this copy."; exit 1
+          fi
+          open "/Applications/Link Router.app"
+          sleep 5
+          pgrep -lx LinkRouter
+          plutil -extract CFBundleShortVersionString raw "/Applications/Link Router.app/Contents/Info.plist"

@@ -91,3 +91,17 @@ jobs:
           else
             gh release create "$RELEASE_TAG" Link-Router.zip --title "Link Router $RELEASE_TAG" --target "$GITHUB_SHA" --generate-notes
           fi
+
+      - name: Update the Homebrew formula
+        if: env.RELEASE_TAG != ''
+        run: |
+          URL="https://github.com/$GITHUB_REPOSITORY/archive/refs/tags/$RELEASE_TAG.tar.gz"
+          curl -fsSL --retry 5 --retry-all-errors "$URL" -o "$RUNNER_TEMP/source.tar.gz"
+          SHA="$(shasum -a 256 "$RUNNER_TEMP/source.tar.gz" | cut -d' ' -f1)"
+          git fetch origin main
+          git checkout --force -B main origin/main
+          sed -i '' -e "s|^  url .*|  url \"$URL\"|" -e "s|^  sha256 .*|  sha256 \"$SHA\"|" Formula/link-router.rb
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update Homebrew formula to $RELEASE_TAG" Formula/link-router.rb
+          git push origin main
