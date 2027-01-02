@@ -26,10 +26,11 @@ class LinkRouter < Formula
   def caveats
     <<~TEXT
       To put Link Router in your Applications folder and open it:
+        rm -rf "/Applications/Link Router.app"
         ditto "#{opt_prefix}/Link Router.app" "/Applications/Link Router.app"
         open "/Applications/Link Router.app"
 
-      After an upgrade, quit Link Router and run both commands again.
+      After an upgrade, quit Link Router and run these commands again.
     TEXT
   end
 

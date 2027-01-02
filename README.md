@@ -10,11 +10,29 @@ macOS sends every link to one default browser, which puts it in whichever window
 
 ## Installation
 
-Grab the latest `Link-Router.zip` from the [Releases](https://github.com/egecavusoglu/link-router/releases) page, unzip it and drag `Link Router` to your `Applications` folder. It needs macOS 13 or later and runs on Apple silicon and Intel.
+It needs macOS 13 or later and runs on Apple silicon and Intel.
+
+### Homebrew
+
+This builds the app on your Mac, so macOS opens it without a warning. You need Xcode 26 or later.
+
+    brew tap egecavusoglu/link-router https://github.com/egecavusoglu/link-router
+    brew install egecavusoglu/link-router/link-router
+    rm -rf "/Applications/Link Router.app"
+    ditto "$(brew --prefix)/opt/link-router/Link Router.app" "/Applications/Link Router.app"
+    open "/Applications/Link Router.app"
+
+To update, run `brew upgrade link-router`, quit Link Router and run the last three commands again.
+
+### Download
+
+Grab the latest `Link-Router.zip` from the [Releases](https://github.com/egecavusoglu/link-router/releases) page, unzip it and drag `Link Router` to your `Applications` folder.
 
 > The app isn't notarized by Apple, so macOS blocks it the first time. Go to `System Settings` > `Privacy & Security`, scroll down to `Security` and choose to open `Link Router` anyway.
 
-Then open it and click **Make Default**.
+### Set up
+
+Open the app and click **Make Default**.
 
 ### Permissions
 
